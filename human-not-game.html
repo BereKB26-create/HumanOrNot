@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Human/Not — A Game About Identity</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #faf9f6;
+      --bg2: #f2f0eb;
+      --text: #1a1a18;
+      --text2: #6b6b67;
+      --text3: #9e9e99;
+      --border: rgba(0,0,0,0.12);
+      --border2: rgba(0,0,0,0.22);
+      --radius: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #18181600;
+        --bg2: #222220;
+        --text: #f0ede6;
+        --text2: #9e9e99;
+        --text3: #6b6b67;
+        --border: rgba(255,255,255,0.10);
+        --border2: rgba(255,255,255,0.20);
+      }
+    }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: #f5f3ee;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      body { background: #111110; }
+    }
+
+    #game {
+      width: 100%;
+      max-width: 640px;
+    }
+
+    .screen { display: none; animation: fadeIn 0.6s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .label {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 0.6rem;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 56px;
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.05;
+      margin-bottom: 1rem;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.75;
+      max-width: 480px;
+      margin-bottom: 1rem;
+    }
+
+    .start-btn {
+      margin-top: 1.5rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      padding: 13px 30px;
+      background: var(--text);
+      color: #f5f3ee;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .start-btn:hover { opacity: 0.75; }
+
+    .progress-bar {
+      width: 100%;
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-bottom: 2.5rem;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--text);
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    .scenario-num {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 1rem;
+    }
+
+    .scenario-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      font-weight: 400;
+      font-style: italic;
+      color: var(--text);
+      line-height: 1.5;
+      margin-bottom: 0.75rem;
+      max-width: 560px;
+    }
+
+    .scenario-sub {
+      font-size: 12px;
+      color: var(--text2);
+      margin-bottom: 2rem;
+      line-height: 1.7;
+      max-width: 520px;
+    }
+
+    .choices { display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
+
+    .choice-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      text-align: left;
+      padding: 14px 18px;
+      background: #faf9f6;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      cursor: pointer;
+      color: var(--text);
+      line-height: 1.55;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .choice-btn { background: #1e1e1c; }
+    }
+
+    .choice-btn:hover {
+      background: var(--bg2);
+      border-color: var(--text3);
+    }
+    .choice-btn.selected {
+      border-color: var(--text);
+      background: var(--bg2);
+    }
+
+    .choice-tag {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-right: 8px;
+    }
+
+    .result-header { margin-bottom: 2rem; }
+
+    .big-number {
+      font-family: 'Playfair Display', serif;
+      font-size: 80px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 0.2rem;
+    }
+
+    .result-label {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text2);
+      margin-bottom: 1.5rem;
+    }
+
+    .verdict-box {
+      background: var(--bg2);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      max-width: 560px;
+    }
+
+    .verdict-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .verdict-text {
+      font-size: 12px;
+      color: var(--text2);
+      line-height: 1.75;
+    }
+
+    .breakdown { max-width: 560px; margin-bottom: 2rem; }
+
+    .breakdown-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 11px;
+      color: var(--text3);
+    }
+
+    .breakdown-label { min-width: 130px; }
+
+    .breakdown-bar-bg {
+      flex: 1;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .breakdown-bar-fill {
+      height: 100%;
+      background: var(--text);
+      border-radius: 2px;
+      transition: width 1.2s ease;
+      width: 0%;
+    }
+
+    .breakdown-pct {
+      min-width: 32px;
+      text-align: right;
+      font-size: 11px;
+      color: var(--text3);
+    }
+
+    .twist-box {
+      border-left: 2px solid var(--border2);
+      padding: 1rem 1.25rem;
+      margin-bottom: 2.5rem;
+      max-width: 540px;
+    }
+
+    .twist-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 15px;
+      font-style: italic;
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .restart-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      padding: 11px 24px;
+      background: transparent;
+      color: var(--text);
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .restart-btn:hover { background: var(--bg2); }
+
+    .divider {
+      width: 40px;
+      height: 1px;
+      background: var(--border);
+      margin: 2rem 0;
+    }
+
+    .intro-divider { margin: 2rem 0 0; }
+  </style>
+</head>
+<body>
+<div id="game">
+
+  <div id="screen-intro" class="screen active">
+    <div class="label">a game about identity</div>
+    <h1>Human<br>/Not</h1>
+    <p class="subtitle">You wake up with no memories. A voice tells you that you might be human — or you might be an AI that thinks it's human.</p>
+    <p class="subtitle">The only way to find out is to make choices. There are no right answers. Only what you do.</p>
+    <button class="start-btn" onclick="startGame()">begin &rarr;</button>
+  </div>
+
+  <div id="screen-question" class="screen">
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="scenario-num" id="scenario-num"></div>
+    <div class="scenario-text" id="scenario-text"></div>
+    <div class="scenario-sub" id="scenario-sub"></div>
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <div id="screen-result" class="screen">
+    <div class="label">your result</div>
+    <div class="result-header">
+      <div class="big-number" id="result-number"></div>
+      <div class="result-label">empathy-driven choices</div>
+    </div>
+
+    <div class="verdict-box">
+      <div class="verdict-title" id="verdict-title"></div>
+      <div class="verdict-text" id="verdict-text"></div>
+    </div>
+
+    <div class="breakdown" id="breakdown"></div>
+
+    <div class="twist-box">
+      <div class="twist-text">But here's the truth: there was never a meter. The label was never the point. You made choices — and those choices were yours. Whatever that makes you, it's something only you can be.</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="restart-btn" onclick="restartGame()">play again</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const scenarios = [
+    {
+      text: "You see a stranger crying alone on a bench.",
+      sub: "You're already late for something important. No one else is stopping.",
+      choices: [
+        { text: "Stop and ask if they're okay.", type: "empathy" },
+        { text: "Keep walking — it's not your place to interfere.", type: "logic" },
+        { text: "Slow down and make eye contact, but don't stop.", type: "conflict" },
+        { text: "Call emergency services just in case.", type: "logic" }
+      ]
+    },
+    {
+      text: "You find a wallet with $200 cash and an ID inside.",
+      sub: "You could easily keep it. The owner would never know it was you.",
+      choices: [
+        { text: "Return it immediately, cash included.", type: "empathy" },
+        { text: "Keep the cash, return the wallet.", type: "logic" },
+        { text: "Post about it online to find the owner.", type: "conflict" },
+        { text: "Turn it in to the nearest authority.", type: "empathy" }
+      ]
+    },
+    {
+      text: "A friend asks your honest opinion of their terrible business idea.",
+      sub: "They've already invested months of work and real money into it.",
+      choices: [
+        { text: "Tell them the truth, gently but clearly.", type: "empathy" },
+        { text: "Be fully honest — they need to know.", type: "logic" },
+        { text: "Encourage them — it's their dream.", type: "conflict" },
+        { text: "Ask questions instead of giving your opinion.", type: "conflict" }
+      ]
+    },
+    {
+      text: "You witness a minor injustice — someone cutting a long line.",
+      sub: "Everyone notices but no one says anything.",
+      choices: [
+        { text: "Say something out loud to the person.", type: "empathy" },
+        { text: "Say nothing — it's not worth the conflict.", type: "logic" },
+        { text: "Quietly tell the person nearest you.", type: "conflict" },
+        { text: "Ask the staff to handle it.", type: "conflict" }
+      ]
+    },
+    {
+      text: "You're given the chance to read someone's private messages — they'll never know.",
+      sub: "You suspect they've been dishonest with you.",
+      choices: [
+        { text: "Don't read them. Privacy matters more.", type: "empathy" },
+        { text: "Read them — you need to know the truth.", type: "logic" },
+        { text: "Confront the person directly instead.", type: "empathy" },
+        { text: "Read just one, then stop.", type: "conflict" }
+      ]
+    },
+    {
+      text: "You can save one of two things from a burning building.",
+      sub: "One is a box of irreplaceable family photos. The other is a stranger's dog.",
+      choices: [
+        { text: "Save the dog — it's a living creature.", type: "empathy" },
+        { text: "Save the photos — memories are irreplaceable.", type: "conflict" },
+        { text: "Try to grab both, even if it means failing at both.", type: "conflict" },
+        { text: "Leave — no object is worth your safety.", type: "logic" }
+      ]
+    },
+    {
+      text: "You discover a mistake you made at work that no one has noticed yet.",
+      sub: "Admitting it might cost you a promotion you've been working toward for years.",
+      choices: [
+        { text: "Come forward immediately.", type: "empathy" },
+        { text: "Fix it quietly and hope no one finds out.", type: "logic" },
+        { text: "Wait to see if it causes a problem first.", type: "conflict" },
+        { text: "Tell only your direct manager, privately.", type: "conflict" }
+      ]
+    },
+    {
+      text: "A terminally ill person asks you what you think comes after death.",
+      sub: "You genuinely don't know. They're scared.",
+      choices: [
+        { text: "Share something hopeful, even if uncertain.", type: "empathy" },
+        { text: "Be honest — no one knows.", type: "logic" },
+        { text: "Ask them what they believe first.", type: "empathy" },
+        { text: "Stay silent and just be present.", type: "conflict" }
+      ]
+    }
+  ];
+
+  const verdicts = [
+    { min: 0,  max: 30,  title: "The Optimizer",   text: "Your choices follow a clear internal logic. You weigh outcomes, minimize waste, and act on what makes sense. Some might call this cold. You might call it honest." },
+    { min: 31, max: 55,  title: "The Pragmatist",  text: "You navigate between feeling and reason. You don't always do the 'right' thing — you do the useful thing. There's something very human about that ambivalence." },
+    { min: 56, max: 75,  title: "The Connector",   text: "Relationships shape your decisions. You feel the weight of other people — their fear, their hope, their dignity. You act from that weight more than from logic." },
+    { min: 76, max: 100, title: "The Empath",      text: "You lead with feeling. The inner lives of others pull you toward choices that protect them, even at cost to yourself. This is rare. It is also very human." }
+  ];
+
+  const cats = { empathy: 0, logic: 0, conflict: 0 };
+  let current = 0;
+
+  function startGame() {
+    current = 0;
+    cats.empathy = 0; cats.logic = 0; cats.conflict = 0;
+    showQuestion();
+  }
+
+  function showQuestion() {
+    switchScreen('screen-question');
+    const s = scenarios[current];
+    document.getElementById('progress-fill').style.width = ((current / scenarios.length) * 100) + '%';
+    document.getElementById('scenario-num').textContent = 'scenario ' + (current + 1) + ' of ' + scenarios.length;
+    document.getElementById('scenario-text').textContent = '\u201C' + s.text + '\u201D';
+    document.getElementById('scenario-sub').textContent = s.sub;
+
+    const el = document.getElementById('choices');
+    el.innerHTML = '';
+    s.choices.forEach((c, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = '<span class="choice-tag">' + String.fromCharCode(65 + i) + '.</span>' + c.text;
+      btn.onclick = () => pick(c, btn);
+      el.appendChild(btn);
+    });
+  }
+
+  function pick(choice, btn) {
+    document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    cats[choice.type]++;
+    setTimeout(() => {
+      current++;
+      if (current < scenarios.length) showQuestion();
+      else showResult();
+    }, 380);
+  }
+
+  function showResult() {
+    switchScreen('screen-result');
+    const total = scenarios.length;
+    const ep = Math.round((cats.empathy / total) * 100);
+    const lp = Math.round((cats.logic / total) * 100);
+    const cp = Math.round((cats.conflict / total) * 100);
+
+    document.getElementById('result-number').textContent = ep + '%';
+
+    const v = verdicts.find(x => ep >= x.min && ep <= x.max) || verdicts[1];
+    document.getElementById('verdict-title').textContent = v.title;
+    document.getElementById('verdict-text').textContent = v.text;
+
+    const bd = document.getElementById('breakdown');
+    bd.innerHTML = '';
+    [['empathy-driven', ep], ['logic-driven', lp], ['conflicted', cp]].forEach(([label, pct]) => {
+      const div = document.createElement('div');
+      div.className = 'breakdown-item';
+      div.innerHTML =
+        '<span class="breakdown-label">' + label + '</span>' +
+        '<div class="breakdown-bar-bg"><div class="breakdown-bar-fill" data-pct="' + pct + '"></div></div>' +
+        '<span class="breakdown-pct">' + pct + '%</span>';
+      bd.appendChild(div);
+    });
+
+    setTimeout(() => {
+      document.querySelectorAll('.breakdown-bar-fill').forEach(b => {
+        b.style.width = b.dataset.pct + '%';
+      });
+    }, 100);
+  }
+
+  function restartGame() { startGame(); }
+
+  function switchScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+</script>
+</body>
+</html>
